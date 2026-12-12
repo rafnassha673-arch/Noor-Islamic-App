@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +14,7 @@
 
 body {
   margin: 0;
-  padding: 16px;
+  padding: 12px;
   background: #080808;
   color: #edbd50;
   font-family: Arial, sans-serif;
@@ -21,21 +22,21 @@ body {
 
 h1 {
   text-align: center;
-  font-size: clamp(26px, 6vw, 38px);
-  margin: 28px 0 30px;
+  font-size: clamp(25px, 6vw, 36px);
+  margin: 22px 0;
 }
 
 .controls {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 26px;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
-select,
-button {
-  padding: 11px 14px;
+button,
+input {
+  padding: 11px 13px;
   border: 1px solid #a98736;
   border-radius: 10px;
   background: #151515;
@@ -43,106 +44,123 @@ button {
   font-size: 16px;
 }
 
-select {
-  width: 100%;
-  max-width: 480px;
-  min-width: 0;
+button {
+  cursor: pointer;
+  min-height: 44px;
 }
 
-.font-controls {
+.page-jump {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
+  max-width: 450px;
 }
 
-.font-controls button {
-  min-width: 70px;
-  min-height: 48px;
-  font-size: 18px;
-}
-
-button:disabled,
-select:disabled {
-  opacity: 0.6;
-}
-
-#surahTitle {
+#pageInput {
+  width: 100%;
+  min-width: 0;
   text-align: center;
-  color: #f2c45b;
-  line-height: 1.8;
-  margin: 28px 0 18px;
-  font-size: 25px;
+}
+
+.zoom-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.zoom-controls button {
+  min-width: 65px;
+}
+
+#pageInfo {
+  text-align: center;
+  color: #d2c9b8;
+  font-size: 17px;
+  margin: 10px 0;
 }
 
 #status {
-  color: #d2c9b8;
   text-align: center;
-  margin: 18px 0;
-  line-height: 1.8;
+  color: #d2c9b8;
+  line-height: 1.7;
+  margin: 12px 0;
 }
 
-#quran {
-  color: #fff4d6;
-  font-family: serif;
-  font-size: 28px;
-  line-height: 2.2;
-  text-align: right;
-  direction: rtl;
-  margin-top: 22px;
-  overflow-wrap: anywhere;
+.mushaf-container {
+  width: 100%;
+  max-width: 650px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 4px 22px rgba(0,0,0,0.4);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.ayah {
-  margin-bottom: 14px;
-  padding: 12px 0 18px;
-  border-bottom: 1px solid #302719;
+#pageImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  pointer-events: none;
 }
 
-.ayahNo {
-  color: #edbd50;
-  font-size: 0.75em;
-  white-space: nowrap;
+#pageImage.loading {
+  opacity: 0.5;
 }
 
-/* LIGHT THEME */
 body.noor-light-theme {
   background: #f5f7f5 !important;
-  color: #111111 !important;
-}
-
-body.noor-light-theme h1,
-body.noor-light-theme #surahTitle,
-body.noor-light-theme #status,
-body.noor-light-theme #quran,
-body.noor-light-theme #quran .ayah,
-body.noor-light-theme #quran .ayah span {
-  color: #111111 !important;
-}
-
-body.noor-light-theme .ayah {
-  border-bottom-color: #d8d8d0;
-}
-
-body.noor-light-theme .ayahNo {
   color: #72551b !important;
 }
 
-body.noor-light-theme select,
-body.noor-light-theme button {
+body.noor-light-theme h1 {
+  color: #72551b !important;
+}
+
+body.noor-light-theme button,
+body.noor-light-theme input {
   background: #ffffff !important;
   color: #111111 !important;
   border-color: #b99a50;
 }
 
+body.noor-light-theme #pageInfo,
+body.noor-light-theme #status {
+  color: #333333 !important;
+}
+
+body:fullscreen {
+  padding: 0;
+  background: #ffffff;
+}
+
+body:fullscreen h1,
+body:fullscreen .controls,
+body:fullscreen #pageInfo,
+body:fullscreen #status {
+  display: none;
+}
+
+body:fullscreen .mushaf-container {
+  max-width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body:fullscreen #pageImage {
+  width: 100%;
+}
+
 @media (max-width: 360px) {
   body {
-    padding: 12px;
+    padding: 10px;
   }
 
-  #surahTitle {
-    font-size: 22px;
+  button,
+  input {
+    font-size: 14px;
   }
 }
 </style>
@@ -153,35 +171,365 @@ body.noor-light-theme button {
 <h1>📖 Qur’an Reading</h1>
 
 <div class="controls">
-  <select id="surah" aria-label="Choose Surah" disabled>
-    <option>സൂറത്തുകൾ ലഭിക്കുന്നു...</option>
-  </select>
 
-  <div class="font-controls">
-    <button id="smaller" type="button">A−</button>
-    <button id="larger" type="button">A+</button>
+  <div class="page-jump">
+    <input
+      type="number"
+      id="pageInput"
+      min="1"
+      max="604"
+      value="1"
+      inputmode="numeric"
+      aria-label="Mushaf page number"
+      placeholder="Page number (1–604)"
+    >
+
+    <button id="goButton" type="button">
+      Go
+    </button>
   </div>
+
+  <div class="zoom-controls">
+    <button id="zoomOut" type="button">A−</button>
+    <button id="zoomReset" type="button">Reset</button>
+    <button id="zoomIn" type="button">A+</button>
+  </div>
+
+  <button id="fullscreenButton" type="button">
+    ⛶ Full Screen
+  </button>
+
 </div>
 
-<h2 id="surahTitle"></h2>
+<div id="pageInfo">
+  Page 1 / 604
+</div>
 
 <div id="status" role="status" aria-live="polite">
-  ഖുർആൻ ഡാറ്റ ലഭിക്കുന്നു...
+  Mushaf page loading...
 </div>
 
-<div id="quran"></div>
+<div class="mushaf-container" id="mushafContainer">
+
+  <img
+    id="pageImage"
+    alt="Madina Mushaf page 1"
+    draggable="false"
+  >
+
+</div>
 
 <script>
 'use strict';
 
-const picker = document.getElementById('surah');
-const title = document.getElementById('surahTitle');
-const statusBox = document.getElementById('status');
-const area = document.getElementById('quran');
+/* =========================================
+   ELEMENTS
+========================================= */
 
-let fontSize = 28;
-let surahList = [];
-let requestNumber = 0;
+const pageInput = document.getElementById('pageInput');
+const pageImage = document.getElementById('pageImage');
+const pageInfo = document.getElementById('pageInfo');
+const statusBox = document.getElementById('status');
+const mushafContainer = document.getElementById('mushafContainer');
+
+const goButton = document.getElementById('goButton');
+const fullscreenButton = document.getElementById('fullscreenButton');
+
+const zoomIn = document.getElementById('zoomIn');
+const zoomOut = document.getElementById('zoomOut');
+const zoomReset = document.getElementById('zoomReset');
+
+const TOTAL_PAGES = 604;
+
+let currentPage = 1;
+let zoomLevel = 100;
+let imageRequestNumber = 0;
+
+/* =========================================
+   MUSHAF PAGE IMAGE SOURCE
+========================================= */
+
+function getPageImageUrl(page) {
+
+  return (
+    'https://api.islamic.app/v1/mushaf/page/' +
+    page +
+    '.svg?font=uthmani&theme=light&width=720'
+  );
+
+}
+
+/* =========================================
+   LOAD PAGE
+========================================= */
+
+function loadPage(page, scrollToPage = false) {
+
+  page = Number(page);
+
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    page > TOTAL_PAGES
+  ) {
+
+    statusBox.textContent =
+      '1 മുതൽ 604 വരെയുള്ള പേജ് നമ്പർ നൽകുക.';
+
+    return;
+  }
+
+  currentPage = page;
+
+  const thisRequest = ++imageRequestNumber;
+
+  pageInput.value = String(page);
+
+  pageInfo.textContent =
+    'Page ' + page + ' / ' + TOTAL_PAGES;
+
+  statusBox.textContent =
+    'Page ' + page + ' loading...';
+
+  pageImage.classList.add('loading');
+
+  pageImage.alt =
+    'Madina Mushaf page ' + page;
+
+  pageImage.onload = function() {
+
+    if (thisRequest !== imageRequestNumber) {
+      return;
+    }
+
+    pageImage.classList.remove('loading');
+
+    statusBox.textContent =
+      'Page ' + page + ' loaded.';
+
+    if (scrollToPage) {
+
+      mushafContainer.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+
+    }
+
+  };
+
+  pageImage.onerror = function() {
+
+    if (thisRequest !== imageRequestNumber) {
+      return;
+    }
+
+    pageImage.classList.remove('loading');
+
+    statusBox.textContent =
+      'പേജ് ലഭിച്ചില്ല. Internet പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.';
+
+  };
+
+  pageImage.src = getPageImageUrl(page);
+
+}
+
+/* =========================================
+   SWIPE NAVIGATION
+=========================================
+
+   Swipe LEFT → RIGHT : Next page
+   Swipe RIGHT → LEFT : Previous page
+
+========================================= */
+
+let touchStartX = 0;
+let touchStartY = 0;
+let touchEndX = 0;
+let touchEndY = 0;
+
+const SWIPE_THRESHOLD = 60;
+
+mushafContainer.addEventListener(
+  'touchstart',
+  function(event) {
+
+    if (event.touches.length !== 1) {
+      return;
+    }
+
+    touchStartX = event.touches[0].clientX;
+    touchStartY = event.touches[0].clientY;
+
+  },
+  { passive: true }
+);
+
+mushafContainer.addEventListener(
+  'touchend',
+  function(event) {
+
+    if (event.changedTouches.length !== 1) {
+      return;
+    }
+
+    touchEndX = event.changedTouches[0].clientX;
+    touchEndY = event.changedTouches[0].clientY;
+
+    const deltaX = touchEndX - touchStartX;
+    const deltaY = touchEndY - touchStartY;
+
+    // Ignore vertical scrolling
+    if (
+      Math.abs(deltaX) < Math.abs(deltaY)
+    ) {
+      return;
+    }
+
+    // Ignore small movements
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD) {
+      return;
+    }
+
+    // Swipe LEFT to RIGHT: NEXT PAGE
+    if (deltaX > 0) {
+
+      if (currentPage < TOTAL_PAGES) {
+
+        loadPage(currentPage + 1);
+
+      }
+
+    }
+
+    // Swipe RIGHT to LEFT: PREVIOUS PAGE
+    else {
+
+      if (currentPage > 1) {
+
+        loadPage(currentPage - 1);
+
+      }
+
+    }
+
+  },
+  { passive: true }
+);
+
+/* =========================================
+   PAGE NUMBER JUMP
+========================================= */
+
+goButton.addEventListener('click', function() {
+
+  loadPage(pageInput.value, true);
+
+});
+
+pageInput.addEventListener('keydown', function(event) {
+
+  if (event.key === 'Enter') {
+
+    loadPage(pageInput.value, true);
+
+  }
+
+});
+
+/* =========================================
+   ZOOM CONTROLS
+========================================= */
+
+function applyZoom() {
+
+  pageImage.style.width = zoomLevel + '%';
+  pageImage.style.maxWidth = 'none';
+
+  statusBox.textContent =
+    'Page ' + currentPage +
+    ' — Zoom ' + zoomLevel + '%';
+
+}
+
+zoomIn.addEventListener('click', function() {
+
+  zoomLevel = Math.min(200, zoomLevel + 10);
+
+  applyZoom();
+
+});
+
+zoomOut.addEventListener('click', function() {
+
+  zoomLevel = Math.max(60, zoomLevel - 10);
+
+  applyZoom();
+
+});
+
+zoomReset.addEventListener('click', function() {
+
+  zoomLevel = 100;
+
+  pageImage.style.width = '100%';
+  pageImage.style.maxWidth = '100%';
+
+  statusBox.textContent =
+    'Page ' + currentPage + ' loaded.';
+
+});
+
+/* =========================================
+   FULL SCREEN
+========================================= */
+
+fullscreenButton.addEventListener(
+  'click',
+  async function() {
+
+    try {
+
+      if (!document.fullscreenElement) {
+
+        await document.documentElement.requestFullscreen();
+
+        fullscreenButton.textContent =
+          '✕ Exit Full Screen';
+
+      } else {
+
+        await document.exitFullscreen();
+
+        fullscreenButton.textContent =
+          '⛶ Full Screen';
+
+      }
+
+    } catch (error) {
+
+      statusBox.textContent =
+        'Full Screen ഈ browser-ൽ ലഭ്യമല്ല.';
+
+    }
+
+  }
+);
+
+document.addEventListener(
+  'fullscreenchange',
+  function() {
+
+    if (!document.fullscreenElement) {
+
+      fullscreenButton.textContent =
+        '⛶ Full Screen';
+
+    }
+
+  }
+);
 
 /* =========================================
    SCREEN WAKE LOCK
@@ -191,8 +539,8 @@ let wakeLock = null;
 let wakeLockRequest = null;
 
 async function requestScreenWakeLock() {
+
   if (!('wakeLock' in navigator)) {
-    console.log('Screen Wake Lock is not supported.');
     return;
   }
 
@@ -208,288 +556,127 @@ async function requestScreenWakeLock() {
     return wakeLockRequest;
   }
 
-  wakeLockRequest = (async () => {
+  wakeLockRequest = (async function() {
+
     try {
-      const sentinel = await navigator.wakeLock.request('screen');
+
+      const sentinel =
+        await navigator.wakeLock.request('screen');
 
       if (document.visibilityState !== 'visible') {
+
         await sentinel.release();
+
         return;
+
       }
 
       wakeLock = sentinel;
 
-      console.log('NOOR Screen Wake Lock activated.');
+      sentinel.addEventListener(
+        'release',
+        function() {
 
-      sentinel.addEventListener('release', () => {
-        if (wakeLock === sentinel) {
-          wakeLock = null;
+          if (wakeLock === sentinel) {
+            wakeLock = null;
+          }
+
         }
-
-        console.log('NOOR Screen Wake Lock released.');
-      });
+      );
 
     } catch (error) {
+
       console.log('Wake Lock error:', error);
+
     } finally {
+
       wakeLockRequest = null;
+
     }
+
   })();
 
   return wakeLockRequest;
+
 }
 
 async function releaseScreenWakeLock() {
+
   const currentWakeLock = wakeLock;
 
   wakeLock = null;
 
-  if (!currentWakeLock) return;
+  if (!currentWakeLock) {
+    return;
+  }
 
   try {
+
     await currentWakeLock.release();
+
   } catch (error) {
+
     console.log('Wake Lock release error:', error);
+
   }
+
 }
 
-/* Re-activate when page becomes visible */
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    requestScreenWakeLock();
-  } else {
-    releaseScreenWakeLock();
-  }
-});
+document.addEventListener(
+  'visibilitychange',
+  function() {
 
-/* Request Wake Lock when page loads */
-window.addEventListener('load', requestScreenWakeLock);
+    if (document.visibilityState === 'visible') {
 
-/* Request again when returning to the page */
-window.addEventListener('pageshow', requestScreenWakeLock);
+      requestScreenWakeLock();
 
-/* =========================================
-   FONT SIZE CONTROLS
-========================================= */
+    } else {
 
-document.getElementById('smaller').addEventListener('click', () => {
-  fontSize = Math.max(18, fontSize - 2);
-  area.style.fontSize = fontSize + 'px';
-});
+      releaseScreenWakeLock();
 
-document.getElementById('larger').addEventListener('click', () => {
-  fontSize = Math.min(48, fontSize + 2);
-  area.style.fontSize = fontSize + 'px';
-});
-
-/* =========================================
-   QURAN DATA
-========================================= */
-
-async function getJson(url) {
-  const response = await fetch(url, {
-    cache: 'no-cache'
-  });
-
-  if (!response.ok) {
-    throw new Error('Network response ' + response.status);
-  }
-
-  const json = await response.json();
-
-  if (json.code !== 200 || !json.data) {
-    throw new Error('Invalid Quran data response');
-  }
-
-  return json.data;
-}
-
-/* =========================================
-   LOAD SURAH LIST
-========================================= */
-
-async function loadSurahList() {
-  picker.disabled = true;
-
-  statusBox.textContent =
-    '114 സൂറത്തുകളുടെ പട്ടിക പരിശോധിക്കുന്നു...';
-
-  try {
-    const data = await getJson(
-      'https://api.alquran.cloud/v1/surah'
-    );
-
-    if (!Array.isArray(data) || data.length !== 114) {
-      throw new Error('Surah list validation failed');
     }
 
-    for (let i = 0; i < 114; i++) {
-      if (
-        data[i].number !== i + 1 ||
-        !data[i].name ||
-        !data[i].englishName ||
-        !Number.isInteger(data[i].numberOfAyahs)
-      ) {
-        throw new Error('Surah list validation failed');
-      }
-    }
-
-    surahList = data;
-    picker.replaceChildren();
-
-    data.forEach(surah => {
-      const option = document.createElement('option');
-
-      option.value = String(surah.number);
-
-      option.textContent =
-        surah.number + '. ' +
-        surah.englishName + ' — ' +
-        surah.name;
-
-      picker.appendChild(option);
-    });
-
-    picker.disabled = false;
-    picker.value = '1';
-
-    await loadSurah();
-
-  } catch (error) {
-    picker.disabled = true;
-    title.textContent = '';
-    area.replaceChildren();
-
-    statusBox.textContent =
-      'സൂറത്തുകളുടെ പട്ടിക ലഭിച്ചില്ല. Internet പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.';
   }
-}
+);
 
-/* =========================================
-   LOAD SELECTED SURAH
-========================================= */
+window.addEventListener(
+  'load',
+  requestScreenWakeLock
+);
 
-async function loadSurah() {
-  const number = Number(picker.value);
-
-  const selected = surahList.find(
-    surah => surah.number === number
-  );
-
-  if (!selected) return;
-
-  const thisRequest = ++requestNumber;
-
-  picker.disabled = true;
-  title.textContent = '';
-  area.replaceChildren();
-
-  statusBox.textContent =
-    selected.englishName + ': ആയത്തുകൾ ലഭിക്കുന്നു...';
-
-  try {
-    const data = await getJson(
-      'https://api.alquran.cloud/v1/surah/' +
-      number + '/quran-uthmani'
-    );
-
-    if (thisRequest !== requestNumber) return;
-
-    if (
-      data.number !== number ||
-      !Array.isArray(data.ayahs) ||
-      data.ayahs.length !== selected.numberOfAyahs
-    ) {
-      throw new Error('Ayah count validation failed');
-    }
-
-    for (let i = 0; i < data.ayahs.length; i++) {
-      const ayah = data.ayahs[i];
-
-      if (
-        ayah.numberInSurah !== i + 1 ||
-        typeof ayah.text !== 'string' ||
-        ayah.text.trim() === ''
-      ) {
-        throw new Error('Ayah validation failed');
-      }
-    }
-
-    const fragment = document.createDocumentFragment();
-
-    data.ayahs.forEach(ayah => {
-      const item = document.createElement('div');
-      item.className = 'ayah';
-
-      const text = document.createElement('span');
-      text.textContent = ayah.text + ' ';
-
-      const numberLabel = document.createElement('span');
-      numberLabel.className = 'ayahNo';
-
-      numberLabel.textContent =
-        '۞ ' + ayah.numberInSurah;
-
-      item.append(text, numberLabel);
-
-      fragment.appendChild(item);
-    });
-
-    if (thisRequest !== requestNumber) return;
-
-    title.textContent =
-      data.name + ' — ' + data.englishName;
-
-    area.replaceChildren(fragment);
-
-    statusBox.textContent =
-      'മുഴുവൻ ' + data.ayahs.length +
-      ' ആയത്തുകളും ലഭിച്ചു.';
-
-  } catch (error) {
-    if (thisRequest !== requestNumber) return;
-
-    title.textContent = '';
-    area.replaceChildren();
-
-    statusBox.textContent =
-      'ആയത്തുകൾ പൂർണമായി ലഭിച്ചില്ല; അതിനാൽ പ്രദർശിപ്പിച്ചിട്ടില്ല. Internet പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.';
-
-  } finally {
-    if (thisRequest === requestNumber) {
-      picker.disabled = false;
-    }
-  }
-}
-
-/* =========================================
-   SURAH SELECTOR
-========================================= */
-
-picker.addEventListener('change', loadSurah);
+window.addEventListener(
+  'pageshow',
+  requestScreenWakeLock
+);
 
 /* =========================================
    NOOR THEME SYSTEM
 ========================================= */
 
 (function applyNoorTheme() {
+
   let theme = 'light';
 
   try {
-    theme = localStorage.getItem('noor-theme') || 'light';
+
+    theme =
+      localStorage.getItem('noor-theme') ||
+      'light';
+
   } catch (error) {}
 
   document.body.classList.toggle(
     'noor-light-theme',
     theme !== 'dark'
   );
+
 })();
 
 /* =========================================
    INITIALIZE
 ========================================= */
 
-loadSurahList();
+loadPage(1);
 
 </script>
 
