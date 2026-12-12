@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.rafnas.noor",
-        "sha256_cert_fingerprints": ["50:47:16:C3:2C:AB:84:A5:28:D1:E8:A8:8B:7D:59:60:D2:F5:46:82:E0:9A:B7:33:7B:09:89:66:99:A4:A5:A2"]
-      }
-    }]
