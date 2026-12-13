@@ -99,6 +99,14 @@ summary {
   background: var(--accent);
   color: white; font-size: 27px;
   margin: 0 auto 12px;
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 35%;
 }
 .profile h3 { margin: 5px 0; font-size: 21px; }
 .profile p { color: var(--muted); line-height: 1.7; font-size: 14px; }
@@ -115,6 +123,15 @@ summary {
   padding: 10px 13px;
   font-size: 14px;
   font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.social-logo {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: block;
 }
 footer {
   text-align: center;
@@ -233,8 +250,8 @@ footer {
   <h2>👤 About Creator</h2>
 
   <section class="card profile">
-    <div class="avatar">م</div>
-    <h3>Muhammed Rafnas (ZYN)</h3>
+    <div class="avatar"><img src="data:image/jpeg;base64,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" alt="Muhammed Rafnas Faizy"></div>
+    <h3>Muhammed Rafnas Faizy</h3>
     <p>
       A creative mind with a passion for Islamic knowledge,
       meaningful content, and digital creativity.
@@ -248,10 +265,22 @@ footer {
     <p>May this work be a source of benefit and goodness for everyone who uses it. 🤍</p>
 
     <div class="socials">
-      <a href="https://www.instagram.com/rafnas_zyn?vrfl=MTU5ZmRkdWV2NWF6dA==" target="_blank" rel="noopener noreferrer">📸 Instagram</a>
-      <a href="https://www.youtube.com/@rafnas_zyn" target="_blank" rel="noopener noreferrer">▶️ YouTube</a>
-      <a href="https://www.facebook.com/share/1KfXrrWC5m/" target="_blank" rel="noopener noreferrer">📘 Facebook</a>
-      <a href="https://wa.me/919645703758?text=Assalamu%20Alaikum!%20I%20have%20feedback%20about%20the%20NOOR%20Islamic%20App." target="_blank" rel="noopener noreferrer">💚 WhatsApp Feedback</a>
+      <a href="https://www.instagram.com/rafnas_zyn?vrfl=MTU5ZmRkdWV2NWF6dA==" target="_blank" rel="noopener noreferrer">
+        <svg class="social-logo" viewBox="0 0 24 24" aria-label="Instagram" role="img"><defs><linearGradient id="igGradient" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset="0.35" stop-color="#fa7e1e"/><stop offset="0.65" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igGradient)"/><rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="17.2" cy="6.9" r="1.1" fill="#fff"/></svg>
+        Instagram
+      </a>
+      <a href="https://www.youtube.com/@rafnas_zyn" target="_blank" rel="noopener noreferrer">
+        <svg class="social-logo" viewBox="0 0 24 24" aria-label="YouTube" role="img"><rect x="1.5" y="4" width="21" height="16" rx="5" fill="#FF0000"/><path d="M10 8.2v7.6l6-3.8z" fill="#fff"/></svg>
+        YouTube
+      </a>
+      <a href="https://www.facebook.com/share/1KfXrrWC5m/" target="_blank" rel="noopener noreferrer">
+        <svg class="social-logo" viewBox="0 0 24 24" aria-label="Facebook" role="img"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.875 11.85v-8.38H7.08V12h3.045V9.36c0-3 1.79-4.66 4.52-4.66 1.31 0 2.68.235 2.68.235v2.95h-1.51c-1.49 0-1.955.925-1.955 1.875V12h3.325l-.53 3.47h-2.795v8.38A12 12 0 0 0 24 12z"/><path fill="#fff" d="M16.655 15.47l.53-3.47H13.86v-2.24c0-.95.465-1.875 1.955-1.875h1.51v-2.95s-1.37-.235-2.68-.235c-2.73 0-4.52 1.66-4.52 4.66V12H7.08v3.47h3.045v8.38a12.1 12.1 0 0 0 3.735 0v-8.38z"/></svg>
+        Facebook
+      </a>
+      <a href="https://wa.me/919645703758?text=Assalamu%20Alaikum!%20I%20have%20feedback%20about%20the%20NOOR%20Islamic%20App." target="_blank" rel="noopener noreferrer">
+        <svg class="social-logo" viewBox="0 0 24 24" aria-label="WhatsApp" role="img"><path fill="#25D366" d="M12.04 2a9.86 9.86 0 0 0-8.43 15l-1.3 4.75 4.87-1.28A9.9 9.9 0 1 0 12.04 2z"/><path fill="#fff" d="M17.75 14.55c-.31-.16-1.83-.9-2.11-1-.28-.1-.49-.16-.7.16-.21.31-.8 1-.98 1.2-.18.21-.36.23-.67.08-.31-.16-1.3-.48-2.47-1.52-.91-.81-1.52-1.81-1.7-2.12-.18-.31-.02-.48.14-.64.14-.14.31-.36.46-.54.15-.18.2-.31.31-.52.1-.21.05-.39-.03-.54-.08-.16-.7-1.68-.96-2.3-.25-.6-.51-.52-.7-.53h-.6c-.2 0-.54.08-.82.39-.28.31-1.08 1.06-1.08 2.58s1.11 2.99 1.27 3.2c.15.21 2.18 3.33 5.28 4.67.74.32 1.31.51 1.76.65.74.23 1.41.2 1.94.12.59-.09 1.83-.75 2.09-1.47.26-.72.26-1.34.18-1.47-.08-.13-.28-.21-.59-.36z"/></svg>
+        WhatsApp Feedback
+      </a>
     </div>
   </section>
 
