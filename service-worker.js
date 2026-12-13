@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "noor-islamic-app-v10";
+const CACHE_NAME = "noor-islamic-app-v11";
 
 // PDF.js CDN files
 const PDFJS_FILES = [
