@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050505">
+<script>
+try {
+  document.documentElement.dataset.theme =
+    localStorage.getItem('noor-theme') === 'light' ? 'light' : 'dark';
+} catch (e) { document.documentElement.dataset.theme = 'dark'; }
+</script>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./noor-icon-192.png">
 <title>NOOR — Islamic Learning</title>
@@ -180,6 +186,10 @@ header {
   padding:14px;
   margin-top:10px;
 }
+.verse.target {
+  border-color:var(--gold);
+  box-shadow:0 0 0 1px var(--gold);
+}
 .vhead {
   display:flex;
   justify-content:space-between;
@@ -222,6 +232,52 @@ textarea {
   .arabic { font-size:25px; }
   .quick { grid-template-columns:1fr 1fr; }
 }
+
+/* LIGHT THEME (chosen in Settings) */
+:root { color-scheme:dark; }
+html[data-theme="light"] {
+  color-scheme:light;
+  --bg:#f6f1e6;
+  --panel:#ffffff;
+  --gold:#8a6a1f;
+  --muted:#6b6455;
+  --line:#d9cfb8;
+  --cream:#2a2418;
+}
+html[data-theme="light"] body {
+  background:radial-gradient(ellipse at top,#fffaf0 0,#f1ead9 60%);
+}
+html[data-theme="light"] button,
+html[data-theme="light"] select {
+  background:#fff;
+  border-color:#c9b27a;
+}
+html[data-theme="light"] button.primary {
+  background:var(--gold);
+  border-color:var(--gold);
+  color:#fff;
+}
+html[data-theme="light"] .panel { background:#ffffffee; }
+html[data-theme="light"] .nav { background:#fffdf6f5; }
+html[data-theme="light"] .nav button {
+  background:transparent;
+  border-color:transparent;
+  color:#6b6455;
+}
+html[data-theme="light"] .nav button.active {
+  background:#f1e6c8;
+  border-color:#c9b27a;
+  color:var(--gold);
+}
+html[data-theme="light"] .hero {
+  border-color:#d3bd84;
+  background:linear-gradient(130deg,#fbf1d4,#fff 70%);
+}
+html[data-theme="light"] .hero p { color:#5b5445; }
+html[data-theme="light"] .tile { background:#fff; }
+html[data-theme="light"] .verse { background:#fffdf8; }
+html[data-theme="light"] textarea { background:#fff; }
+html[data-theme="light"] #majlisImage { background:#f1ead9 !important; }
 </style>
 </head>
 
@@ -321,7 +377,7 @@ textarea {
         <select id="reciter">
           <option value="alafasy">Mishary Rashid Alafasy</option>
           <option value="yasir">Yasir Al-Dawsari</option>
-          <option value="badr">Badr Al-Turki</option>
+          <option value="sudais">Abdur-Rahman As-Sudais</option>
         </select>
       </div>
     </div>
@@ -390,6 +446,7 @@ textarea {
   <div class="panel">
     <h2 class="heading">🔖 Bookmarks</h2>
     <p class="note">Save an ayah from the Qur’an using its Bookmark button. Bookmarks are stored on this device.</p>
+    <div id="bstatus" class="status"></div>
     <div id="bookmarkList"></div>
   </div>
 </section>
@@ -439,6 +496,30 @@ textarea {
 
 <script>
 const $ = id => document.getElementById(id);
+
+/* THEME - follows the choice saved in Settings (localStorage "noor-theme") */
+function noorTheme() {
+  try {
+    return localStorage.getItem('noor-theme') === 'light' ? 'light' : 'dark';
+  } catch (error) {
+    return 'dark';
+  }
+}
+
+function applyNoorTheme() {
+  const theme = noorTheme();
+  document.documentElement.dataset.theme = theme;
+
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f1e6' : '#050505');
+}
+
+applyNoorTheme();
+window.addEventListener('storage', e => { if (e.key === 'noor-theme') applyNoorTheme(); });
+window.addEventListener('pageshow', applyNoorTheme);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') applyNoorTheme();
+});
 
 /* ==========================================
    NOOR - KEEP SCREEN AWAKE
@@ -501,6 +582,26 @@ function openTool(file) {
   window.location.href = './' + file;
 }
 
+/* SURAH NAMES */
+const SURAH_NAMES = [
+  "Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Tawbah","Yunus",
+  "Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra","Al-Kahf","Maryam","Ta-Ha",
+  "Al-Anbiya","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Ash-Shu'ara","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum",
+  "Luqman","As-Sajdah","Al-Ahzab","Saba","Fatir","Ya-Sin","As-Saffat","Sad","Az-Zumar","Ghafir",
+  "Fussilat","Ash-Shura","Az-Zukhruf","Ad-Dukhan","Al-Jathiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf",
+  "Adh-Dhariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadila","Al-Hashr","Al-Mumtahanah",
+  "As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Taghabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij",
+  "Nuh","Al-Jinn","Al-Muzzammil","Al-Muddaththir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba","An-Nazi'at","'Abasa",
+  "At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Inshiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Ghashiyah","Al-Fajr","Al-Balad",
+  "Ash-Shams","Al-Layl","Ad-Duha","Ash-Sharh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat",
+  "Al-Qari'ah","At-Takathur","Al-'Asr","Al-Humazah","Al-Fil","Quraysh","Al-Ma'un","Al-Kawthar","Al-Kafirun","An-Nasr",
+  "Al-Masad","Al-Ikhlas","Al-Falaq","An-Nas"
+];
+
+function surahName(n) {
+  return SURAH_NAMES[n - 1] || ('Surah ' + n);
+}
+
 /* QURAN SELECTOR */
 $('browse').addEventListener('change', fillOptions);
 fillOptions();
@@ -513,7 +614,7 @@ function fillOptions() {
   for (let n = 1; n <= (isJuz ? 30 : 114); n++) {
     const option = document.createElement('option');
     option.value = n;
-    option.textContent = isJuz ? 'Juz ' + n : 'Surah ' + n;
+    option.textContent = isJuz ? 'Juz ' + n : n + '. ' + surahName(n);
     $('item').append(option);
   }
 }
@@ -529,22 +630,28 @@ function audioUrl(surah, ayah) {
     return `https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${s}${a}.mp3`;
   }
 
-  if ($('reciter').value === 'badr') {
-    return `https://cdn.mp3quran.net/audio/badr-turki/r1/${s}.mp3`;
+  if ($('reciter').value === 'sudais') {
+    return `https://everyayah.com/data/Abdurrahmaan_As-Sudais_64kbps/${s}${a}.mp3`;
   }
 
   return `https://everyayah.com/data/Alafasy_128kbps/${s}${a}.mp3`;
 }
 
+/* RECITER CHANGE */
 $('reciter').addEventListener('change', () => {
-  $('reciterNote').textContent =
-    $('reciter').value === 'badr'
-    ? 'Badr Al-Turki is set up as surah-level audio where available.'
-    : 'When an ayah ends, the next ayah starts automatically when supported.';
+  // Rebuild the already loaded passage so the new reciter is used
+  if (loaded.length) {
+    const y = window.scrollY;
+    renderVerses();
+    window.scrollTo(0, y);
+
+    $('qstatus').textContent =
+      'Reciter changed to ' + $('reciter').selectedOptions[0].textContent + '.';
+  }
 });
 
 /* LOAD QURAN */
-async function loadPassage() {
+async function loadPassage(targetAyah) {
   const type = $('browse').value;
   const number = Number($('item').value);
 
@@ -587,7 +694,9 @@ async function loadPassage() {
     renderVerses();
 
     $('qstatus').textContent =
-      `${type === 'juz' ? 'Juz' : 'Surah'} ${number} loaded • ${loaded.length} ayat.`;
+      `${type === 'juz' ? 'Juz ' + number : surahName(number)} loaded • ${loaded.length} ayat.`;
+
+    if (targetAyah) goToAyah(targetAyah);
 
   } catch (error) {
     $('qstatus').textContent =
@@ -601,21 +710,34 @@ async function loadPassage() {
   }
 }
 
+/* SCROLL TO A SPECIFIC AYAH (by global ayah number) */
+function goToAyah(num) {
+  setTimeout(() => {
+    const card = $('verses').querySelector(`[data-ayah="${num}"]`);
+    if (!card) return;
+
+    card.classList.add('target');
+    card.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 150);
+}
+
 /* DISPLAY AYAT */
 function renderVerses() {
   $('verses').innerHTML = '';
 
   loaded.forEach(ayah => {
+    const sNum = ayah.surah.number;
+
     const card = document.createElement('article');
     card.className = 'verse';
+    card.dataset.ayah = ayah.number;
 
     const head = document.createElement('div');
     head.className = 'vhead';
 
     const label = document.createElement('span');
     label.textContent =
-      (ayah.surah.englishName || 'Surah ' + ayah.surah.number) +
-      ' • Ayah ' + ayah.numberInSurah;
+      surahName(sNum) + ' • Ayah ' + ayah.numberInSurah;
 
     const global = document.createElement('span');
     global.textContent = '#' + ayah.number;
@@ -632,15 +754,9 @@ function renderVerses() {
     audio.className = 'audio';
     audio.controls = true;
     audio.preload = 'none';
-    audio.src = audioUrl(ayah.surah.number, ayah.numberInSurah);
+    audio.src = audioUrl(sNum, ayah.numberInSurah);
 
     audio.addEventListener('ended', () => {
-      if ($('reciter').value === 'badr') {
-        $('qstatus').textContent =
-          'Badr Al-Turki audio may be available only as a full Surah.';
-        return;
-      }
-
       const next = card.nextElementSibling?.querySelector('audio');
 
       if (next) {
@@ -663,14 +779,25 @@ function renderVerses() {
   });
 }
 
-$('load').addEventListener('click', loadPassage);
+$('load').addEventListener('click', () => loadPassage());
 
 /* BOOKMARKS */
 function getBookmarks() {
   try {
-    return JSON.parse(localStorage.getItem('noorBookmarks') || '[]');
+    const list = JSON.parse(localStorage.getItem('noorBookmarks') || '[]');
+    return Array.isArray(list) ? list : [];
   } catch (error) {
     return [];
+  }
+}
+
+function saveBookmarks(list) {
+  try {
+    localStorage.setItem('noorBookmarks', JSON.stringify(list));
+    return true;
+  } catch (error) {
+    console.log('NOOR could not save bookmarks:', error);
+    return false;
   }
 }
 
@@ -682,12 +809,13 @@ function addBookmark(ayah) {
       number:ayah.number,
       numberInSurah:ayah.numberInSurah,
       surahNumber:ayah.surah.number,
-      surahName:ayah.surah.englishName || ('Surah ' + ayah.surah.number),
+      surahName:surahName(ayah.surah.number),
       text:ayah.text
     });
 
-    localStorage.setItem('noorBookmarks', JSON.stringify(list));
-    $('qstatus').textContent = 'Ayah bookmarked!';
+    $('qstatus').textContent = saveBookmarks(list)
+      ? 'Ayah bookmarked!'
+      : 'Could not save the bookmark. Device storage may be full or blocked.';
   } else {
     $('qstatus').textContent = 'This ayah is already bookmarked.';
   }
@@ -696,6 +824,7 @@ function addBookmark(ayah) {
 function renderBookmarks() {
   const list = getBookmarks();
   $('bookmarkList').innerHTML = '';
+  $('bstatus').textContent = '';
 
   if (!list.length) {
     $('bookmarkList').innerHTML =
@@ -719,14 +848,14 @@ function renderBookmarks() {
     arabic.textContent = item.text;
 
     const open = document.createElement('button');
-    open.textContent = 'Open this Surah in Qur’an';
+    open.textContent = 'Go to this ayah';
 
     open.onclick = () => {
       showPage('quran');
       $('browse').value = 'surah';
       fillOptions();
       $('item').value = item.surahNumber;
-      loadPassage();
+      loadPassage(item.number);
     };
 
     const remove = document.createElement('button');
@@ -735,8 +864,13 @@ function renderBookmarks() {
 
     remove.onclick = () => {
       const updated = getBookmarks().filter(x => x.number !== item.number);
-      localStorage.setItem('noorBookmarks', JSON.stringify(updated));
-      renderBookmarks();
+
+      if (saveBookmarks(updated)) {
+        renderBookmarks();
+      } else {
+        $('bstatus').textContent =
+          'Could not update bookmarks. Device storage may be blocked.';
+      }
     };
 
     card.append(heading, arabic, open, remove);
