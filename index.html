@@ -233,6 +233,69 @@ textarea {
   .quick { grid-template-columns:1fr 1fr; }
 }
 
+/* ASK AI CHAT */
+.chat-log {
+  max-height:52vh;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  margin:10px 0;
+  padding:2px;
+}
+.msg {
+  max-width:90%;
+  padding:10px 12px;
+  border-radius:14px;
+  font-size:14px;
+  line-height:1.65;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.msg.bot {
+  align-self:flex-start;
+  background:#111;
+  border:1px solid var(--line);
+}
+.msg.user {
+  align-self:flex-end;
+  background:#2a2211;
+  border:1px solid #715c2c;
+}
+.chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin:8px 0;
+}
+.chips button {
+  width:auto;
+  padding:8px 11px;
+  font-size:12px;
+  font-weight:600;
+  border-radius:20px;
+  color:var(--gold);
+}
+.chips button.active {
+  background:#2a2211;
+  border-color:#715c2c;
+}
+.chat-input {
+  display:flex;
+  gap:8px;
+  margin-top:8px;
+}
+.chat-input input {
+  flex:1;
+  min-width:0;
+  background:#0b0b0b;
+  color:var(--cream);
+  border:1px solid #5c4b29;
+  border-radius:11px;
+  padding:12px;
+}
+.chat-input button { width:auto; padding:12px 18px; }
+
 /* LIGHT THEME (chosen in Settings) */
 :root { color-scheme:dark; }
 html[data-theme="light"] {
@@ -278,6 +341,10 @@ html[data-theme="light"] .tile { background:#fff; }
 html[data-theme="light"] .verse { background:#fffdf8; }
 html[data-theme="light"] textarea { background:#fff; }
 html[data-theme="light"] #majlisImage { background:#f1ead9 !important; }
+html[data-theme="light"] .msg.bot { background:#fffdf8; }
+html[data-theme="light"] .msg.user { background:#f1e6c8; border-color:#c9b27a; }
+html[data-theme="light"] .chips button.active { background:#f1e6c8; border-color:#c9b27a; }
+html[data-theme="light"] .chat-input input { background:#fff; border-color:#c9b27a; }
 </style>
 </head>
 
@@ -316,7 +383,7 @@ html[data-theme="light"] #majlisImage { background:#f1ead9 !important; }
 
     <button class="tile" onclick="showPage('askai')">
       🤖<strong>Ask AI</strong>
-      <span>Ask a question in ChatGPT</span>
+      <span>Ask how to use NOOR</span>
     </button>
 
     <button class="tile" onclick="showPage('bookmarks')">
@@ -425,19 +492,20 @@ html[data-theme="light"] #majlisImage { background:#f1ead9 !important; }
 <section id="askai" class="page hidden">
   <div class="panel">
     <h2 class="heading">🤖 Ask AI</h2>
-    <p class="note">Type a question and open ChatGPT with your prompt. ChatGPT opens separately.</p>
+    <p class="note">Ask how to use NOOR. The answers are built into the app and work without internet. For religious rulings, please ask a qualified scholar.</p>
 
-    <label for="aiQuestion" style="display:block;color:var(--gold);font-size:12px;margin:10px 0 7px">
-      YOUR QUESTION
-    </label>
+    <div id="chatLang" class="chips">
+      <button type="button" data-lang="en" class="active">English</button>
+      <button type="button" data-lang="ml">മലയാളം</button>
+    </div>
 
-    <textarea id="aiQuestion" placeholder="Ask about a Qur’an ayah, meaning, recitation, or how to use NOOR…"></textarea>
+    <div id="chatLog" class="chat-log" aria-live="polite"></div>
+    <div id="chatChips" class="chips"></div>
 
-    <button class="primary" style="margin-top:10px" onclick="askChatGPT()">
-      Ask in ChatGPT ↗
-    </button>
-
-    <p class="note">For religious rulings and hadith grading, verify answers with trusted scholars and reliable sources.</p>
+    <div class="chat-input">
+      <input id="chatInput" type="text" placeholder="Ask about NOOR… / NOOR-നെക്കുറിച്ച് ചോദിക്കൂ…" autocomplete="off" enterkeyhint="send">
+      <button id="chatSend" class="primary" type="button">Send</button>
+    </div>
   </div>
 </section>
 
@@ -878,17 +946,247 @@ function renderBookmarks() {
   });
 }
 
-/* ASK CHATGPT */
-function askChatGPT() {
-  const question = $('aiQuestion').value.trim() ||
-    'Help me study the Qur’an and use the NOOR app.';
+/* ASK AI - built-in NOOR guide (answers are stored in the app, works offline) */
+const CHAT_WELCOME = {
+  en: "Assalamu Alaikum 🤍 I'm the NOOR guide. Ask me how to use the app, or tap a button below.",
+  ml: "അസ്സലാമു അലൈക്കും 🤍 ഞാൻ NOOR ഗൈഡ് ആണ്. ആപ്പ് എങ്ങനെ ഉപയോഗിക്കാം എന്ന് ചോദിക്കൂ, അല്ലെങ്കിൽ താഴെയുള്ള ബട്ടൺ അമർത്തൂ."
+};
 
-  window.open(
-    'https://chatgpt.com/?q=' + encodeURIComponent(question),
-    '_blank',
-    'noopener'
-  );
+const CHAT_FALLBACK = {
+  en: "I couldn't find that. I can help with using NOOR — try one of the buttons below, or ask in other words.",
+  ml: "ഇത് എനിക്ക് കണ്ടെത്താനായില്ല. NOOR ആപ്പ് ഉപയോഗിക്കുന്നതിനെക്കുറിച്ച് ചോദിക്കാം — താഴെയുള്ള ബട്ടണുകൾ നോക്കൂ, അല്ലെങ്കിൽ വേറെ രീതിയിൽ ചോദിക്കൂ."
+};
+
+/* id, keywords (k), weight (w), answers (en / ml) */
+const CHAT_KB = [
+  { id:"greet",
+    k:[" salam"," assalam","assalamu","salaam"," hello"," hi "," hey ","സലാം","ഹലോ","ഹായ്"],
+    en:"Wa alaikumussalam 🤍 I'm the NOOR guide. Ask me how to use the app, or tap a button below.",
+    ml:"വ അലൈകുമുസ്സലാം 🤍 ഞാൻ NOOR ഗൈഡ് ആണ്. ആപ്പ് എങ്ങനെ ഉപയോഗിക്കാം എന്ന് ചോദിക്കൂ, അല്ലെങ്കിൽ താഴെയുള്ള ബട്ടൺ അമർത്തൂ." },
+
+  { id:"thanks",
+    k:["thanks","thank you","jazak","ഷുക്രൻ","നന്ദി","ജസാക്കല്ലാഹ്"],
+    en:"You're welcome 🤍 May it be beneficial for you.",
+    ml:"സ്വാഗതം 🤍 ഇത് നിങ്ങൾക്ക് ഉപകാരപ്രദമാകട്ടെ." },
+
+  { id:"features",
+    k:["feature","what is noor","about noor","what is this app","what can"," help ","who are you","സവിശേഷ","എന്താണ് നൂർ","സഹായ","നീ ആര്","എന്തൊക്കെ","ആപ്പ് എന്ത","ഈ ആപ്പ്"],
+    en:"NOOR has:\n• Qur'an by Juz or Surah, with text and ayah-by-ayah audio\n• Bookmarks for ayat\n• Qur'an Search and the Madina Mushaf\n• Qur'an Video\n• MAJLISUNNOOR (22 pages)\n• Asma al Husna and Haddad Rathib under MORE\n• Dark / light theme in Settings\n\nAsk me about any of these.",
+    ml:"NOOR-ൽ ഉള്ളത്:\n• Juz അല്ലെങ്കിൽ സൂറ തിരിച്ച് ഖുർആൻ, ടെക്സ്റ്റും ആയത്ത് തിരിച്ചുള്ള ഓഡിയോയും\n• ആയത്തുകൾ bookmark ചെയ്യാം\n• Qur'an Search, മദീന മുസ്ഹഫ്\n• Qur'an Video\n• MAJLISUNNOOR (22 പേജ്)\n• MORE-ൽ Asma al Husna, Haddad Rathib\n• Settings-ൽ ഡാർക്ക് / ലൈറ്റ് തീം\n\nഇവയിൽ ഏതിനെക്കുറിച്ചും ചോദിക്കാം." },
+
+  { id:"load",
+    k:["load","surah"," sura ","juz"," read quran","open quran","സൂറ","ജുസ","ലോഡ് ചെയ്യ","ഖുർആൻ വായി"],
+    en:"To read and listen:\n1. Open Qur'an (bottom bar or Home).\n2. Choose Browse by: Juz (1–30) or Surah (1–114).\n3. Pick the number and a reciter.\n4. Tap Load Qur'an.\n\nThe Arabic text appears ayah by ayah, with an audio player under each ayah. Text and audio need internet.\n\nA Juz is one of 30 equal parts of the Qur'an; a Surah is one of its 114 chapters.",
+    ml:"വായിക്കാനും കേൾക്കാനും:\n1. താഴത്തെ ബാറിൽ നിന്നോ Home-ൽ നിന്നോ Qur'an തുറക്കുക.\n2. Browse by: Juz (1–30) അല്ലെങ്കിൽ Surah (1–114) തിരഞ്ഞെടുക്കുക.\n3. നമ്പറും ഖാരിയെയും തിരഞ്ഞെടുക്കുക.\n4. Load Qur'an അമർത്തുക.\n\nഅറബി ടെക്സ്റ്റ് ആയത്ത് തിരിച്ച് കാണാം, ഓരോ ആയത്തിനും താഴെ ഓഡിയോ പ്ലെയർ ഉണ്ട്. ടെക്സ്റ്റിനും ഓഡിയോയ്ക്കും ഇന്റർനെറ്റ് വേണം.\n\nJuz എന്നാൽ ഖുർആനിന്റെ 30 തുല്യ ഭാഗങ്ങളിൽ ഒന്ന്; സൂറ എന്നാൽ 114 അധ്യായങ്ങളിൽ ഒന്ന്." },
+
+  { id:"reciter",
+    k:["reciter","qari","alafasy","yasir","yasser","sudais","sudays","voice","ഖാരി","ശബ്ദ","പാരായണ"],
+    en:"Choose the reciter on the Qur'an page: Mishary Rashid Alafasy, Yasir Al-Dawsari or Abdur-Rahman As-Sudais. If a passage is already loaded, changing the reciter switches the audio right away (playback stops, so tap play again).",
+    ml:"Qur'an പേജിൽ ഖാരിയെ തിരഞ്ഞെടുക്കാം: Mishary Rashid Alafasy, Yasir Al-Dawsari, Abdur-Rahman As-Sudais. ഒരു ഭാഗം ലോഡ് ചെയ്ത ശേഷം ഖാരിയെ മാറ്റിയാൽ ഓഡിയോ ഉടൻ മാറും (പ്ലേ ചെയ്യുന്നത് നിൽക്കും, വീണ്ടും പ്ലേ അമർത്തണം)." },
+
+  { id:"audio",
+    k:[" audio"," listen"," play","continue","autoplay","next ayah","ഓഡിയോ","കേൾക്ക","പ്ലേ","തുടർച്ച","തനിയെ"],
+    en:"Each ayah has its own audio player. Tap play on any ayah; when it ends, the next ayah starts automatically. If your phone blocks that, you'll see 'Tap Play on the next ayah to continue' — just tap play.",
+    ml:"ഓരോ ആയത്തിനും താഴെ ഓഡിയോ പ്ലെയർ ഉണ്ട്. ഏത് ആയത്തിലും പ്ലേ അമർത്താം; അത് തീർന്നാൽ അടുത്ത ആയത്ത് തനിയെ തുടങ്ങും. ഫോൺ അത് തടഞ്ഞാൽ 'Tap Play on the next ayah to continue' എന്ന് കാണിക്കും, അപ്പോൾ പ്ലേ അമർത്തിയാൽ മതി." },
+
+  { id:"trouble",
+    k:["not working","not playing","not loading","not load","no sound","could not","problem","issue","error","fail","stuck","പ്രവർത്തിക്കുന്നില്ല","ശരിയാകുന്നില്ല","കേൾക്കുന്നില്ല","ലോഡ് ആകുന്നില്ല","പ്ലേ ആകുന്നില്ല","പ്രശ്ന","എറർ"],
+    en:"Try these in order:\n• Check your internet — Qur'an text and audio need it.\n• Tap Load Qur'an again.\n• Try a different reciter.\n• If audio stops between ayat, tap play on the next one.\n• Close the app fully and open it again.\n\nStill stuck? Use WhatsApp Feedback in Settings → About Creator.",
+    ml:"ഇവ ക്രമത്തിൽ ചെയ്തു നോക്കൂ:\n• ഇന്റർനെറ്റ് ഉണ്ടോ എന്ന് നോക്കുക — ഖുർആൻ ടെക്സ്റ്റിനും ഓഡിയോയ്ക്കും വേണം.\n• Load Qur'an വീണ്ടും അമർത്തുക.\n• മറ്റൊരു ഖാരിയെ തിരഞ്ഞെടുക്കുക.\n• ആയത്തുകൾക്കിടയിൽ ഓഡിയോ നിന്നാൽ അടുത്തതിൽ പ്ലേ അമർത്തുക.\n• ആപ്പ് പൂർണ്ണമായി ക്ലോസ് ചെയ്ത് വീണ്ടും തുറക്കുക.\n\nഅപ്പോഴും ശരിയായില്ലെങ്കിൽ Settings → About Creator-ലെ WhatsApp Feedback ഉപയോഗിക്കുക." },
+
+  { id:"bookmark",
+    k:["bookmark","save ayah","save verse","ബുക്ക","സേവ്","അടയാള"],
+    en:"To save an ayah, tap 🔖 Bookmark this ayah under it.\n\nTo see saved ones: Home → Bookmarks. There, 'Go to this ayah' opens the Surah and jumps to that ayah, and 'Remove bookmark' deletes it.\n\nBookmarks are stored on this device; clearing the app's data removes them.",
+    ml:"ആയത്ത് സേവ് ചെയ്യാൻ അതിന് താഴെയുള്ള 🔖 Bookmark this ayah അമർത്തുക.\n\nസേവ് ചെയ്തവ കാണാൻ: Home → Bookmarks. അവിടെ 'Go to this ayah' അമർത്തിയാൽ ആ സൂറ തുറന്ന് ആ ആയത്തിലേക്ക് പോകും, 'Remove bookmark' കൊണ്ട് ഒഴിവാക്കാം.\n\nBookmark-കൾ ഈ ഫോണിൽ തന്നെയാണ് സൂക്ഷിക്കുന്നത്; ആപ്പിന്റെ ഡാറ്റ ക്ലിയർ ചെയ്താൽ പോകും." },
+
+  { id:"search",
+    k:["search"," find ","സെർച്ച","തിരയ","തിരഞ്ഞ"],
+    en:"Home → Qur'an Search. You can search by a word, a Surah, an Ayah or a page. This page may need internet.",
+    ml:"Home → Qur'an Search തുറക്കുക. വാക്ക്, സൂറ, ആയത്ത് അല്ലെങ്കിൽ പേജ് ഉപയോഗിച്ച് തിരയാം. ഈ പേജിന് ഇന്റർനെറ്റ് വേണ്ടി വന്നേക്കാം." },
+
+  { id:"mushaf",
+    k:["mushaf","madina","medina","reading","മുസ്ഹഫ","മദീന"],
+    en:"Home → Qur'an Reading to read the Madina Mushaf.",
+    ml:"Home → Qur'an Reading തുറന്ന് മദീന മുസ്ഹഫ് വായിക്കാം." },
+
+  { id:"video",
+    k:["video"," watch","വീഡിയോ"],
+    en:"Home → Qur'an Video lets you watch Qur'an recitations.",
+    ml:"Home → Qur'an Video-ൽ ഖുർആൻ പാരായണ വീഡിയോകൾ കാണാം." },
+
+  { id:"theme",
+    k:["theme","dark","light mode"," light ","night","setting","തീം","ഡാർക്ക","ലൈറ്റ","സെറ്റിംഗ്"],
+    en:"Home → Settings → tap the Dark / Light button. Your choice is saved on this device and the Home page follows it. NOOR starts in dark mode until you change it.\n\nSettings also has the Privacy Policy, Terms & Conditions and About Creator.",
+    ml:"Home → Settings-ൽ Dark / Light ബട്ടൺ അമർത്തുക. തിരഞ്ഞെടുപ്പ് ഈ ഫോണിൽ സേവ് ആകും, Home പേജ് അത് പിന്തുടരും. മാറ്റുന്നതുവരെ NOOR ഡാർക്ക് മോഡിൽ ആയിരിക്കും.\n\nSettings-ൽ Privacy Policy, Terms & Conditions, About Creator എന്നിവയും ഉണ്ട്." },
+
+  { id:"majlis",
+    k:["majlis","മജ്ലിസ"],
+    en:"Home → MAJLISUNNOOR. Read all 22 pages in order with Previous and Next. Back to Home returns you to the menu.",
+    ml:"Home → MAJLISUNNOOR തുറക്കുക. Previous, Next ഉപയോഗിച്ച് 22 പേജും ക്രമത്തിൽ വായിക്കാം. Back to Home അമർത്തിയാൽ മെനുവിലേക്ക് തിരിച്ചെത്താം." },
+
+  { id:"more",
+    k:[" more ","asma","husna","99 names","haddad","rathib","ratib","wird","അസ്മാ","ഹുസ്ന","ഹദ്ദാദ","റാതിബ്","റാത്തിബ്","വിർദ"],
+    en:"Tap ✨ MORE in the bottom bar:\n• ASMA AL HUSNA — the 99 Names of Allah\n• HADDAD RATHIB — the daily wird",
+    ml:"താഴത്തെ ബാറിലെ ✨ MORE അമർത്തുക:\n• ASMA AL HUSNA — അല്ലാഹുവിന്റെ 99 നാമങ്ങൾ\n• HADDAD RATHIB — ദിവസേനയുള്ള വിർദ്" },
+
+  { id:"offline",
+    k:["offline","internet","network","wifi","wi fi","mobile data","connection","ഓഫ്","ഇന്റർനെറ്റ","നെറ്റ","വൈഫൈ"],
+    en:"Qur'an text and audio need internet. After you've opened NOOR online once, other pages such as MAJLISUNNOOR can usually open offline too.",
+    ml:"ഖുർആൻ ടെക്സ്റ്റിനും ഓഡിയോയ്ക്കും ഇന്റർനെറ്റ് വേണം. NOOR ഒരിക്കൽ ഓൺലൈനിൽ തുറന്ന ശേഷം MAJLISUNNOOR പോലുള്ള മറ്റ് പേജുകൾ ഇന്റർനെറ്റ് ഇല്ലാതെയും സാധാരണ തുറക്കും." },
+
+  { id:"install",
+    k:["install","home screen","add to home","shortcut","ഇൻസ്റ്റാൾ","ഹോം സ്ക്രീൻ"],
+    en:"In Chrome, open the ⋮ menu and choose Install app (or Add to Home screen). NOOR then opens like a normal app, without the address bar.",
+    ml:"Chrome-ൽ ⋮ മെനു തുറന്ന് Install app (അല്ലെങ്കിൽ Add to Home screen) തിരഞ്ഞെടുക്കുക. പിന്നെ NOOR അഡ്രസ് ബാർ ഇല്ലാതെ സാധാരണ ആപ്പ് പോലെ തുറക്കും." },
+
+  { id:"privacy",
+    k:["privacy","policy","terms","account","login","sign in","സ്വകാര്യത","പോളിസി","അക്കൗണ്ട","ലോഗിൻ"],
+    en:"NOOR needs no account. Bookmarks and your theme are stored on your device, and Qur'an text is requested from the AlQuran Cloud service. Read the full Privacy Policy and Terms in Settings.",
+    ml:"NOOR-ന് അക്കൗണ്ട് വേണ്ട. Bookmark-കളും തീമും ഈ ഫോണിൽ തന്നെ സൂക്ഷിക്കുന്നു, ഖുർആൻ ടെക്സ്റ്റ് AlQuran Cloud സേവനത്തിൽ നിന്നാണ് എടുക്കുന്നത്. പൂർണ്ണ Privacy Policy, Terms എന്നിവ Settings-ൽ വായിക്കാം." },
+
+  { id:"creator",
+    k:["creator","developer","who made","who created","who built","owner","create","rafnas","faizy","സൃഷ്ടാവ്","നിർമ്മിച്ച","നിർമിച്ച","ഉണ്ടാക്കിയ","ഡെവലപ്പർ","ചെയ്തത് ആരാ","റഫ്നാസ്","ഫൈസി"],
+    en:"NOOR Islamic App was created by Muhammed Rafnas Faizy. He is from Kurumbalangod, Chungathara, Nilambur in Malappuram district.\n\nHe studied for 8 years at Majlisul Irfan Dars. For higher studies he joined Jamia Nooriya Arabiyya, Pattikkad, and after 2 years of study he received the Faizy degree.\n\nHe now serves as an Imam and a madrasa teacher.",
+    ml:"NOOR Islamic App create ചെയ്തത് Muhammed Rafnas Faizy എന്ന ആളാണ്. മലപ്പുറം ജില്ലയിലെ നിലമ്പൂർ, ചുങ്കത്തറ, കുറുമ്പലങ്ങോട് സ്വദേശിയാണ് അദ്ദേഹം.\n\n8 വർഷം മജ്‌ലിസുൽ ഇർഫാൻ ദർസിൽ പഠിച്ചു. ഉപരിപഠനത്തിനായി പട്ടിക്കാട് ജാമിഅ നൂരിയ അറബിയ്യയിൽ ചേർന്നു. 2 വർഷത്തെ പഠനത്തിന് ശേഷം FAIZY ബിരുദം കരസ്ഥമാക്കി.\n\nഇപ്പോൾ ഇമാം, മദ്രസ അധ്യാപകൻ എന്നീ നിലകളിൽ സേവനം ചെയ്യുന്നു." },
+
+  { id:"creatorMore", w:3,
+    k:["more about","know more","tell me more","contact","feedback","whatsapp","instagram","കൂടുതൽ അറിയ","കുറിച്ച് കൂടുതൽ","ബന്ധപ്പെ","ഫീഡ്ബാക്ക","ഇൻസ്റ്റഗ്രാം","വാട്സ്ആപ്പ്","വാട്സാപ്പ്"],
+    en:"Muhammed Rafnas Faizy\nInstagram: rafnas_zyn\nContact on WhatsApp: 9645703758",
+    ml:"Muhammed Rafnas Faizy\nInstagram: rafnas_zyn\nWhatsApp-ൽ ബന്ധപ്പെടാൻ: 9645703758" },
+
+  { id:"awake",
+    k:["screen","awake","sleep","battery","സ്ക്രീൻ","സ്ക്രീനി","ബാറ്ററി","ഉറങ്ങ"],
+    en:"While NOOR is open it asks your phone to keep the screen on (where supported), so reading and listening aren't interrupted. This uses more battery — close the app when you're done.",
+    ml:"NOOR തുറന്നിരിക്കുമ്പോൾ ഫോണിനോട് സ്ക്രീൻ ഓഫ് ആകാതെ നിർത്താൻ ആവശ്യപ്പെടും (ഫോൺ പിന്തുണയ്ക്കുന്നുണ്ടെങ്കിൽ), അതുകൊണ്ട് വായനയും കേൾവിയും മുറിയില്ല. ഇത് ബാറ്ററി കൂടുതൽ എടുക്കും — കഴിഞ്ഞാൽ ആപ്പ് ക്ലോസ് ചെയ്യുക." },
+
+  { id:"update",
+    k:["update","new version","old version","latest version","അപ്ഡേറ്റ","പുതിയ പതിപ്പ്","പഴയ പതിപ്പ്"],
+    en:"NOOR updates itself when you're online. If you still see an old version, close the app fully and open it again; if needed, wait a few minutes and retry.",
+    ml:"ഓൺലൈനിൽ ആയിരിക്കുമ്പോൾ NOOR തനിയെ അപ്ഡേറ്റ് ആകും. പഴയ രൂപം തന്നെ കാണുന്നെങ്കിൽ ആപ്പ് പൂർണ്ണമായി ക്ലോസ് ചെയ്ത് വീണ്ടും തുറക്കുക; വേണമെങ്കിൽ കുറച്ച് മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക." },
+
+  { id:"meaning", w:2,
+    k:["tafsir","tafseer","meaning","translation","translate","interpret","തഫ്സീർ","അർത്ഥ","പരിഭാഷ","വിവർത്തന","വ്യാഖ്യാന"],
+    en:"The Qur'an page shows the Arabic text with recitation. It doesn't include translation or tafsir, so for meanings please use a reliable translation or ask a qualified scholar.",
+    ml:"Qur'an പേജിൽ അറബി ടെക്സ്റ്റും പാരായണവുമാണ് ഉള്ളത്. പരിഭാഷയോ തഫ്സീറോ ഇല്ല, അതിനാൽ അർത്ഥങ്ങൾക്ക് വിശ്വസനീയമായ പരിഭാഷ നോക്കുകയോ യോഗ്യനായ പണ്ഡിതനോട് ചോദിക്കുകയോ ചെയ്യുക." },
+
+  { id:"rulings", w:3,
+    k:["halal","haram","fatwa","ruling","permissible","allowed to","ഹലാൽ","ഹറാം","ഫത്വ","വിധി","അനുവദനീയ"],
+    en:"I can only help with using the NOOR app. For religious rulings, please ask a qualified scholar.",
+    ml:"NOOR ആപ്പ് ഉപയോഗിക്കുന്നതിനെക്കുറിച്ച് മാത്രമേ എനിക്ക് സഹായിക്കാൻ പറ്റൂ. മതവിധികൾക്ക് യോഗ്യനായ ഒരു പണ്ഡിതനോട് ചോദിക്കുക." }
+];
+
+/* buttons shown under the chat: [entry id, English label, Malayalam label] */
+const CHAT_CHIPS = [
+  ["features","What can I do in NOOR?","NOOR-ൽ എന്തെല്ലാം ചെയ്യാം?"],
+  ["load","Load a Surah or Juz","സൂറ / Juz ലോഡ് ചെയ്യാൻ"],
+  ["bookmark","How to bookmark an ayah?","ആയത്ത് bookmark ചെയ്യാൻ"],
+  ["reciter","Change the reciter","ഖാരിയെ മാറ്റാൻ"],
+  ["theme","Dark / light mode","ഡാർക്ക് / ലൈറ്റ് മോഡ്"],
+  ["more","What's in MORE?","MORE-ൽ എന്തുണ്ട്?"],
+  ["offline","Does it work offline?","ഇന്റർനെറ്റ് ഇല്ലാതെ പറ്റുമോ?"],
+  ["creator","Who created the NOOR app?","NOOR App create ചെയ്തത് ആരാണ്?"],
+  ["creatorMore","Tell me more about Muhammed Rafnas Faizy","Muhammed Rafnas Faizy യെ കുറിച്ച് കൂടുതൽ അറിയണം"]
+];
+
+function chatNormalize(text) {
+  return " " + text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim() + " ";
 }
+
+function chatFind(text) {
+  const q = chatNormalize(text);
+  let best = null;
+  let bestScore = 0;
+
+  for (const entry of CHAT_KB) {
+    let score = 0;
+    for (const key of entry.k) {
+      if (q.includes(key)) score += key.trim().length;
+    }
+    score *= entry.w || 1;
+
+    if (score > bestScore) {
+      bestScore = score;
+      best = entry;
+    }
+  }
+  return best;
+}
+
+/* ---- chat UI ---- */
+const chatLog = $("chatLog");
+const chatInput = $("chatInput");
+let chatLang = "en";
+
+function chatAdd(who, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + who;
+  div.textContent = text;
+  chatLog.append(div);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function chatReply(entry, lang) {
+  setTimeout(() => {
+    chatAdd("bot", entry ? entry[lang] : CHAT_FALLBACK[lang]);
+  }, 250);
+}
+
+function chatSend(text) {
+  text = (text || "").trim();
+  if (!text) return;
+
+  chatAdd("user", text);
+
+  // Malayalam letters in the question -> answer in Malayalam
+  const lang = /[\u0D00-\u0D7F]/.test(text) ? "ml" : chatLang;
+  chatReply(chatFind(text), lang);
+}
+
+function renderChatChips() {
+  const box = $("chatChips");
+  box.innerHTML = "";
+
+  CHAT_CHIPS.forEach(([id, en, ml]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = chatLang === "ml" ? ml : en;
+
+    button.onclick = () => {
+      chatAdd("user", button.textContent);
+      chatReply(CHAT_KB.find(e => e.id === id), chatLang);
+    };
+
+    box.append(button);
+  });
+}
+
+document.querySelectorAll("#chatLang button").forEach(button => {
+  button.onclick = () => {
+    chatLang = button.dataset.lang;
+
+    document.querySelectorAll("#chatLang button").forEach(b => {
+      b.classList.toggle("active", b === button);
+    });
+
+    renderChatChips();
+  };
+});
+
+$("chatSend").addEventListener("click", () => {
+  chatSend(chatInput.value);
+  chatInput.value = "";
+  chatInput.focus();
+});
+
+chatInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    $("chatSend").click();
+  }
+});
+
+renderChatChips();
+chatAdd("bot", CHAT_WELCOME.en);
 
 /* MAJLISUNNOOR IMAGES */
 const MAJLIS_IMAGES = [
