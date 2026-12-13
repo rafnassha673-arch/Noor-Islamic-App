@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -280,9 +279,9 @@ footer {
       .setAttribute("content", isDark ? "#101713" : "#123b32");
   }
 
-  let savedTheme = "light";
+  let savedTheme = "dark";
   try {
-    savedTheme = localStorage.getItem("noor-theme") || "light";
+    savedTheme = localStorage.getItem("noor-theme") || "dark";
   } catch (e) {}
 
   applyTheme(savedTheme);
