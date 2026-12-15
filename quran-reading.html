@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -131,6 +130,107 @@ body.noor-light-theme #status {
   color: #333333 !important;
 }
 
+/* SEARCH TABS: Page / Surah / Word */
+.hidden {
+  display: none !important;
+}
+
+.search-tabs {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 450px;
+}
+
+.search-tabs button {
+  flex: 1;
+  padding: 10px 6px;
+}
+
+.search-tabs button.active {
+  background: #2a2211;
+  border-color: #edbd50;
+  color: #edbd50;
+}
+
+.search-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 450px;
+}
+
+.search-panel input {
+  width: 100%;
+  min-width: 0;
+}
+
+.panel-status {
+  text-align: center;
+  color: #d2c9b8;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.result {
+  display: block;
+  flex: none;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  line-height: 1.6;
+  font-size: 15px;
+}
+
+.result .meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #d2c9b8;
+}
+
+.result .ar {
+  display: block;
+  direction: rtl;
+  text-align: right;
+  font-family: "Noto Naskh Arabic", "Amiri", serif;
+  font-size: 21px;
+  line-height: 2;
+  margin-top: 2px;
+}
+
+mark {
+  background: #edbd50;
+  color: #111;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+body.noor-light-theme .search-tabs button.active {
+  background: #f1e6c8 !important;
+  border-color: #72551b;
+  color: #72551b !important;
+}
+
+body.noor-light-theme .panel-status,
+body.noor-light-theme .result .meta {
+  color: #444444 !important;
+}
+
+body.noor-light-theme mark {
+  background: #ffe08a;
+}
+
 body:fullscreen {
   padding: 0;
   background: #ffffff;
@@ -172,7 +272,13 @@ body:fullscreen #pageImage {
 
 <div class="controls">
 
-  <div class="page-jump">
+  <div class="search-tabs" role="tablist">
+    <button type="button" class="active" data-tab="page">Page</button>
+    <button type="button" data-tab="surah">Surah</button>
+    <button type="button" data-tab="word">Word</button>
+  </div>
+
+  <div class="page-jump" id="panelPage">
     <input
       type="number"
       id="pageInput"
@@ -186,6 +292,44 @@ body:fullscreen #pageImage {
 
     <button id="goButton" type="button">
       Go
+    </button>
+  </div>
+
+  <div class="search-panel hidden" id="panelSurah">
+    <input
+      type="text"
+      id="surahInput"
+      autocomplete="off"
+      aria-label="Search Surah"
+      placeholder="Surah name or number — Kahf, 18, الكهف"
+    >
+    <div class="results" id="surahResults"></div>
+  </div>
+
+  <div class="search-panel hidden" id="panelWord">
+    <div class="page-jump">
+      <input
+        type="text"
+        id="wordInput"
+        dir="auto"
+        autocomplete="off"
+        aria-label="Search an Arabic word"
+        placeholder="Arabic word — الرحمن"
+      >
+
+      <button id="wordGo" type="button">
+        Search
+      </button>
+    </div>
+
+    <div class="panel-status" id="wordStatus">
+      അറബി വാക്ക് ടൈപ്പ് ചെയ്യുക (ഹറകത്ത് വേണ്ട).
+    </div>
+
+    <div class="results" id="wordResults"></div>
+
+    <button id="wordMore" type="button" class="hidden">
+      കൂടുതൽ കാണിക്കുക
     </button>
   </div>
 
@@ -439,6 +583,599 @@ pageInput.addEventListener('keydown', function(event) {
 });
 
 /* =========================================
+   SEARCH TABS: PAGE / SURAH / WORD
+========================================= */
+
+const searchTabs = document.querySelectorAll('.search-tabs button');
+
+const searchPanels = {
+  page: document.getElementById('panelPage'),
+  surah: document.getElementById('panelSurah'),
+  word: document.getElementById('panelWord')
+};
+
+searchTabs.forEach(function(tab) {
+
+  tab.addEventListener('click', function() {
+
+    searchTabs.forEach(function(other) {
+      other.classList.toggle('active', other === tab);
+    });
+
+    Object.keys(searchPanels).forEach(function(name) {
+      searchPanels[name].classList.toggle('hidden', name !== tab.dataset.tab);
+    });
+
+  });
+
+});
+
+/* =========================================
+   ARABIC TEXT HELPERS
+========================================= */
+
+// Marks that are ignored while searching (harakat, Qur'anic signs, tatweel)
+const STRIP_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF]/;
+
+const CHAR_MAP = {
+  '\u0622': '\u0627',  // آ -> ا
+  '\u0623': '\u0627',  // أ -> ا
+  '\u0625': '\u0627',  // إ -> ا
+  '\u0671': '\u0627',  // ٱ -> ا
+  '\u0649': '\u064A',  // ى -> ي
+  '\u06CC': '\u064A',  // ی -> ي
+  '\u0629': '\u0647',  // ة -> ه
+  '\u0624': '\u0648',  // ؤ -> و
+  '\u0626': '\u064A',  // ئ -> ي
+  '\u06A9': '\u0643'   // ک -> ك
+};
+
+// Removes harakat and unifies similar letters.
+// If "map" is given, it receives the original index of every kept letter.
+function normalizeArabic(text, map) {
+
+  let out = '';
+
+  for (let i = 0; i < text.length; i++) {
+
+    const ch = text[i];
+
+    if (STRIP_RE.test(ch)) {
+      continue;
+    }
+
+    out += CHAR_MAP[ch] || ch;
+
+    if (map) {
+      map.push(i);
+    }
+
+  }
+
+  return out;
+
+}
+
+const BASMALA = 'بسم الله الرحمن الرحيم';
+
+/* =========================================
+   SURAH SEARCH
+========================================= */
+
+const SURAH_EN = [
+  "Al-Fatihah","Al-Baqarah","Ali 'Imran","An-Nisa","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Tawbah","Yunus",
+  "Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra","Al-Kahf","Maryam","Ta-Ha",
+  "Al-Anbiya","Al-Hajj","Al-Mu'minun","An-Nur","Al-Furqan","Ash-Shu'ara","An-Naml","Al-Qasas","Al-'Ankabut","Ar-Rum",
+  "Luqman","As-Sajdah","Al-Ahzab","Saba","Fatir","Ya-Sin","As-Saffat","Sad","Az-Zumar","Ghafir",
+  "Fussilat","Ash-Shura","Az-Zukhruf","Ad-Dukhan","Al-Jathiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf",
+  "Adh-Dhariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadila","Al-Hashr","Al-Mumtahanah",
+  "As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Taghabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij",
+  "Nuh","Al-Jinn","Al-Muzzammil","Al-Muddaththir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba","An-Nazi'at","'Abasa",
+  "At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Inshiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Ghashiyah","Al-Fajr","Al-Balad",
+  "Ash-Shams","Al-Layl","Ad-Duha","Ash-Sharh","At-Tin","Al-'Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-'Adiyat",
+  "Al-Qari'ah","At-Takathur","Al-'Asr","Al-Humazah","Al-Fil","Quraysh","Al-Ma'un","Al-Kawthar","Al-Kafirun","An-Nasr",
+  "Al-Masad","Al-Ikhlas","Al-Falaq","An-Nas"
+];
+
+const SURAH_AR = [
+  "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+  "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+  "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+  "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+  "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+  "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+  "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+  "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+  "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+  "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+  "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+  "المسد","الإخلاص","الفلق","الناس"
+];
+
+// First page of every Surah in the 604-page Madina Mushaf
+const SURAH_PAGE = [
+  1,2,50,77,106,128,151,177,187,208,
+  221,235,249,255,262,267,282,293,305,312,
+  322,332,342,350,359,367,377,385,396,404,
+  411,415,418,428,434,440,446,453,458,467,
+  477,483,489,496,499,502,507,511,515,518,
+  520,523,526,528,531,534,537,542,545,549,
+  551,553,554,556,558,560,562,564,566,568,
+  570,572,574,575,577,578,580,582,583,585,
+  586,587,587,589,590,591,591,592,593,594,
+  595,595,596,596,597,597,598,598,599,599,
+  600,600,601,601,601,602,602,602,603,603,
+  603,604,604,604
+];
+
+// Other common spellings
+const SURAH_ALIASES = {
+  yaseen: 36,
+  mumin: 40,
+  zariyat: 51,
+  mujadala: 58,
+  tabarak: 67,
+  amma: 78,
+  quraish: 106,
+  maoon: 107,
+  kausar: 108,
+  kauthar: 108,
+  lahab: 111
+};
+
+const SURAH_EN_NORM = SURAH_EN.map(function(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+});
+
+const SURAH_AR_NORM = SURAH_AR.map(function(name) {
+  return normalizeArabic(name).replace(/\s+/g, '');
+});
+
+const surahInput = document.getElementById('surahInput');
+const surahResults = document.getElementById('surahResults');
+
+function makeSurahResult(index) {
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'result';
+
+  const meta = document.createElement('span');
+  meta.className = 'meta';
+
+  const left = document.createElement('span');
+  left.textContent = (index + 1) + '. ' + SURAH_EN[index];
+
+  const right = document.createElement('span');
+  right.textContent = 'Page ' + SURAH_PAGE[index];
+
+  meta.append(left, right);
+
+  const arabic = document.createElement('span');
+  arabic.className = 'ar';
+  arabic.lang = 'ar';
+  arabic.dir = 'rtl';
+  arabic.textContent = 'سورة ' + SURAH_AR[index];
+
+  button.append(meta, arabic);
+
+  button.addEventListener('click', function() {
+    loadPage(SURAH_PAGE[index], true);
+  });
+
+  return button;
+
+}
+
+function renderSurahResults() {
+
+  const query = surahInput.value.trim();
+
+  const queryEn = query.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const hasArabic = /[\u0600-\u06FF]/.test(query);
+  const queryAr = hasArabic
+    ? normalizeArabic(query).replace(/\s+/g, '')
+    : '';
+  const queryNumber = /^\d+$/.test(query) ? Number(query) : null;
+
+  surahResults.innerHTML = '';
+
+  let found = 0;
+
+  for (let i = 0; i < SURAH_EN.length; i++) {
+
+    let match = !query;
+
+    if (!match && queryNumber !== null) {
+      match = (i + 1) === queryNumber;
+    }
+
+    if (!match && queryNumber === null) {
+
+      match =
+        (queryEn !== '' && SURAH_EN_NORM[i].includes(queryEn)) ||
+        (queryAr !== '' && SURAH_AR_NORM[i].includes(queryAr)) ||
+        (queryEn !== '' && Object.keys(SURAH_ALIASES).some(function(alias) {
+          return SURAH_ALIASES[alias] === i + 1 && alias.includes(queryEn);
+        }));
+
+    }
+
+    if (match) {
+      surahResults.append(makeSurahResult(i));
+      found++;
+    }
+
+  }
+
+  if (!found) {
+
+    const empty = document.createElement('div');
+    empty.className = 'panel-status';
+    empty.textContent = 'ആ പേരിൽ സൂറ കണ്ടെത്തിയില്ല.';
+    surahResults.append(empty);
+
+  }
+
+}
+
+surahInput.addEventListener('input', renderSurahResults);
+
+renderSurahResults();
+
+/* =========================================
+   WORD SEARCH (Arabic text, whole Qur'an)
+========================================= */
+
+const wordInput = document.getElementById('wordInput');
+const wordGo = document.getElementById('wordGo');
+const wordStatus = document.getElementById('wordStatus');
+const wordResults = document.getElementById('wordResults');
+const wordMore = document.getElementById('wordMore');
+
+const QURAN_TEXT_CACHE = 'noor-quran-text-v1';
+
+const QURAN_TEXT_URLS = [
+  'https://api.alquran.cloud/v1/quran/quran-simple',
+  'https://api.alquran.cloud/v1/quran/quran-uthmani'
+];
+
+const WORD_PAGE_SIZE = 30;
+
+let quranAyahs = null;
+let quranLoading = null;
+let wordMatches = [];
+let wordShown = 0;
+let wordQuery = '';
+
+async function fetchQuranJson(url) {
+
+  let cache = null;
+
+  try {
+    if ('caches' in window) {
+      cache = await caches.open(QURAN_TEXT_CACHE);
+    }
+  } catch (error) {}
+
+  if (cache) {
+
+    try {
+
+      const saved = await cache.match(url);
+
+      if (saved) {
+        return await saved.json();
+      }
+
+    } catch (error) {}
+
+  }
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error('HTTP ' + response.status);
+  }
+
+  const copy = response.clone();
+  const json = await response.json();
+
+  if (!(json && json.code === 200 && json.data && json.data.surahs)) {
+    throw new Error('Unexpected data');
+  }
+
+  if (cache) {
+
+    try {
+      await cache.put(url, copy);
+    } catch (error) {}
+
+  }
+
+  return json;
+
+}
+
+function loadQuranText() {
+
+  if (quranAyahs) {
+    return Promise.resolve(quranAyahs);
+  }
+
+  if (quranLoading) {
+    return quranLoading;
+  }
+
+  quranLoading = (async function() {
+
+    let json = null;
+
+    for (const url of QURAN_TEXT_URLS) {
+
+      try {
+        json = await fetchQuranJson(url);
+        break;
+      } catch (error) {}
+
+    }
+
+    if (!json) {
+      throw new Error('Qur’an text unavailable');
+    }
+
+    const list = [];
+
+    json.data.surahs.forEach(function(surah) {
+
+      surah.ayahs.forEach(function(ayah) {
+
+        let text = ayah.text;
+
+        // The source puts the Basmala in front of the first ayah of most Surahs.
+        // Remove it so that it is not counted as part of that ayah.
+        if (surah.number !== 1 && ayah.numberInSurah === 1) {
+
+          const words = text.split(/\s+/);
+
+          if (
+            words.length > 4 &&
+            normalizeArabic(words.slice(0, 4).join(' ')) === BASMALA
+          ) {
+            text = words.slice(4).join(' ');
+          }
+
+        }
+
+        list.push({
+          s: surah.number,
+          a: ayah.numberInSurah,
+          g: ayah.number,
+          p: ayah.page,
+          t: text,
+          n: normalizeArabic(text)
+        });
+
+      });
+
+    });
+
+    quranAyahs = list;
+
+    return list;
+
+  })().finally(function() {
+    quranLoading = null;
+  });
+
+  return quranLoading;
+
+}
+
+// Puts the searched word inside <mark> in the original (with harakat) text
+function buildHighlighted(container, item, query) {
+
+  const map = [];
+  const normal = normalizeArabic(item.t, map);
+
+  let position = 0;
+  let from = 0;
+  let index;
+
+  while ((index = normal.indexOf(query, from)) !== -1) {
+
+    const start = map[index];
+    let end = map[index + query.length - 1] + 1;
+
+    while (end < item.t.length && STRIP_RE.test(item.t[end])) {
+      end++;
+    }
+
+    if (start > position) {
+      container.append(document.createTextNode(item.t.slice(position, start)));
+    }
+
+    const mark = document.createElement('mark');
+    mark.textContent = item.t.slice(start, end);
+    container.append(mark);
+
+    position = end;
+    from = index + query.length;
+
+  }
+
+  if (position < item.t.length) {
+    container.append(document.createTextNode(item.t.slice(position)));
+  }
+
+}
+
+async function openAyahPage(item) {
+
+  if (item.p) {
+    loadPage(item.p, true);
+    return;
+  }
+
+  // Page number missing in the data: ask the service for this one ayah
+  try {
+
+    wordStatus.textContent = 'പേജ് കണ്ടെത്തുന്നു…';
+
+    const response = await fetch(
+      'https://api.alquran.cloud/v1/ayah/' + item.g
+    );
+
+    const json = await response.json();
+
+    if (json && json.data && json.data.page) {
+      loadPage(json.data.page, true);
+      return;
+    }
+
+  } catch (error) {}
+
+  wordStatus.textContent =
+    'പേജ് ലഭിച്ചില്ല. Internet പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.';
+
+}
+
+function makeWordResult(item) {
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'result';
+
+  const meta = document.createElement('span');
+  meta.className = 'meta';
+
+  const left = document.createElement('span');
+  left.textContent = SURAH_EN[item.s - 1] + ' ' + item.s + ':' + item.a;
+
+  const right = document.createElement('span');
+  right.textContent = item.p ? 'Page ' + item.p : '';
+
+  meta.append(left, right);
+
+  const arabic = document.createElement('span');
+  arabic.className = 'ar';
+  arabic.lang = 'ar';
+  arabic.dir = 'rtl';
+
+  buildHighlighted(arabic, item, wordQuery);
+
+  button.append(meta, arabic);
+
+  button.addEventListener('click', function() {
+    openAyahPage(item);
+  });
+
+  return button;
+
+}
+
+function showMoreWordResults() {
+
+  const end = Math.min(wordShown + WORD_PAGE_SIZE, wordMatches.length);
+
+  for (let i = wordShown; i < end; i++) {
+    wordResults.append(makeWordResult(wordMatches[i]));
+  }
+
+  wordShown = end;
+
+  const left = wordMatches.length - wordShown;
+
+  wordMore.classList.toggle('hidden', left <= 0);
+  wordMore.textContent = 'കൂടുതൽ കാണിക്കുക (' + left + ' ബാക്കി)';
+
+}
+
+async function runWordSearch() {
+
+  if (wordGo.disabled) {
+    return;
+  }
+
+  const query = normalizeArabic(wordInput.value)
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  wordResults.innerHTML = '';
+  wordMore.classList.add('hidden');
+
+  if (!/[\u0600-\u06FF]/.test(query)) {
+
+    wordStatus.textContent =
+      'അറബി അക്ഷരത്തിൽ വാക്ക് ടൈപ്പ് ചെയ്യുക.';
+
+    return;
+  }
+
+  if (query.length < 2) {
+
+    wordStatus.textContent =
+      'ചുരുങ്ങിയത് 2 അക്ഷരം ടൈപ്പ് ചെയ്യുക.';
+
+    return;
+  }
+
+  wordGo.disabled = true;
+
+  wordStatus.textContent =
+    'Qur’an text ലോഡ് ചെയ്യുന്നു… (ആദ്യമായി മാത്രം)';
+
+  try {
+
+    const list = await loadQuranText();
+
+    wordQuery = query;
+
+    wordMatches = list.filter(function(item) {
+      return item.n.includes(query);
+    });
+
+    wordShown = 0;
+
+    if (!wordMatches.length) {
+
+      wordStatus.textContent = 'ഒന്നും കണ്ടെത്തിയില്ല.';
+
+    } else {
+
+      wordStatus.textContent =
+        wordMatches.length + ' ആയത്ത് കണ്ടെത്തി. ഒന്ന് അമർത്തിയാൽ ആ പേജ് തുറക്കും.';
+
+      showMoreWordResults();
+
+    }
+
+  } catch (error) {
+
+    wordStatus.textContent =
+      'Qur’an text ലഭിച്ചില്ല. Internet പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.';
+
+  } finally {
+
+    wordGo.disabled = false;
+
+  }
+
+}
+
+wordGo.addEventListener('click', runWordSearch);
+
+wordInput.addEventListener('keydown', function(event) {
+
+  if (event.key === 'Enter') {
+    runWordSearch();
+  }
+
+});
+
+wordMore.addEventListener('click', showMoreWordResults);
+
+/* =========================================
    ZOOM CONTROLS
 ========================================= */
 
@@ -655,13 +1392,13 @@ window.addEventListener(
 
 (function applyNoorTheme() {
 
-  let theme = 'light';
+  let theme = 'dark';
 
   try {
 
     theme =
       localStorage.getItem('noor-theme') ||
-      'light';
+      'dark';
 
   } catch (error) {}
 
